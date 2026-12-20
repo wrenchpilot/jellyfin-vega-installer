@@ -44,7 +44,7 @@ docker compose run --rm installer install
 
 Enable Developer Mode and VDA over TCP on the target TV before installing. The container must be able to reach `TV_IP:TV_PORT`. Each command clones the current branch tip, prints the commit, runs the project's checks and builds packages under `artifacts/`. Install selects the matching device architecture from the new build. The container runs as UID 1000; on Linux grant it write access to `artifacts/`.
 
-The **`env-v1`** image uses environment variables. The older `git-72b2533` image expects JSON and cannot use this configuration. First use downloads Amazon's SDK into the Compose volume; allow network access and several GB of disk. Subsequent runs reuse it. Apple Silicon requires amd64 emulation. Amazon's [SDK terms](https://developer.amazon.com/support/legal/pml) apply.
+Compose reads the installer settings from `.env`. First use downloads Amazon's SDK into the Compose volume; allow network access and several GB of disk. Subsequent runs reuse it. Apple Silicon requires amd64 emulation. Amazon's [SDK terms](https://developer.amazon.com/support/legal/pml) apply.
 
 ## Maintainers: publish the image and overview
 
