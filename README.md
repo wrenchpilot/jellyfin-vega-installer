@@ -10,9 +10,10 @@ Create the following two files in the same directory. If you have the installer 
 
 ```yaml
 services:
-  installer:
+  jellyfin-vega-installer:
     image: "${IMAGE:-wrenchpilot/jellyfin-vega-installer:latest}"
     platform: linux/amd64
+    command: ["install"]
     env_file: .env
     volumes:
       - ./artifacts:/artifacts
@@ -39,9 +40,8 @@ TV_PORT=5555
 ```sh
 mkdir -p artifacts
 docker compose pull
-docker compose run --rm installer build     # compile only, no TV contact
-# Or build fresh and install in one step:
-docker compose run --rm installer install
+docker compose up                            # build and install (default command)
+docker compose run --rm jellyfin-vega-installer build  # compile only, no TV contact
 ```
 
 Enable Developer Mode and VDA over TCP on the target TV before installing. The container must be able to reach `TV_IP:TV_PORT`. Each command clones the current branch tip, prints the commit, runs the project's checks and builds packages under `artifacts/`. Install selects the matching device architecture from the new build. The container runs as UID 1000; on Linux grant it write access to `artifacts/`.

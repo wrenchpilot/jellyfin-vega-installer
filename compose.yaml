@@ -2,6 +2,7 @@ services:
   jellyfin-vega-installer:
     image: "${IMAGE:-wrenchpilot/jellyfin-vega-installer:latest}"
     platform: linux/amd64
+    command: ["install"]
     env_file: .env
     volumes:
       - ./artifacts:/artifacts
