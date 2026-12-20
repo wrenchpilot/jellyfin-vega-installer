@@ -1,0 +1,13 @@
+services:
+  installer:
+    build: .
+    image: jellyfin-vega-installer:local
+    platform: linux/amd64
+    volumes:
+      - type: bind
+        source: ./config.json
+        target: /config.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - ./artifacts:/artifacts

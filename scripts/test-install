@@ -1,31 +1,40 @@
 #!/usr/bin/env bash
-# Exercise device targeting and package selection without contacting a real TV.
-set -eu
+# Real local Git branches; fake npm/VDA. Never connects to a TV.
+set -euo pipefail
 cli=$(cd "$(dirname "$0")" && pwd)/vega-app
 work=$(mktemp -d); trap 'rm -rf -- "$work"' EXIT
-export PATH="$work:$PATH" ARTIFACT_DIR="$work/artifacts" TRACE="$work/trace" CPU=armv7l
+export PATH="$work:$PATH" ARTIFACT_DIR="$work/artifacts" TRACE="$work/trace"
+mkdir "$ARTIFACT_DIR"
+git init -qb main "$work/repo"
+cd "$work/repo"; touch manifest.toml package-lock.json; echo main > flavor
+git add .; git -c user.name=test -c user.email=test@example.org commit -qm main
+git checkout -qb feat/test; echo dev > flavor
+git -c user.name=test -c user.email=test@example.org commit -qam dev; git checkout -q main
+cat >"$work/npm" <<'STUB'
+#!/usr/bin/env bash
+set -eu
+if [[ ${2:-} == build:* ]]; then
+  kind=${2#build:}; mkdir -p build/armv7-"$kind"; cp flavor build/armv7-"$kind"/vega_armv7.vpkg
+fi
+STUB
+printf '#!/bin/sh\nexit 0\n' >"$work/npx"
 cat >"$work/vega" <<'STUB'
 #!/usr/bin/env bash
 set -eu
 case "$1 $2" in
   'which vda') command -v vda ;;
-  'device info') [[ $3 == -d && $4 == tv.test:5555 ]]; printf '{"architecture":"%s"}' "$CPU" ;;
-  'device install-app') printf '%s\n' "$*" >>"$TRACE" ;;
+  'device info') [[ $3 == -d && $4 == tv.test:6000 ]]; echo '{"architecture":"armv7l"}' ;;
+  'device install-app') [[ $3 == -d && $4 == tv.test:6000 && $5 == --packagePath ]]; cp "$6" "$TRACE" ;;
   *) exit 1 ;;
 esac
 STUB
-printf '%s\n' '#!/usr/bin/env bash' '[[ $1 == connect && $2 == tv.test:5555 ]]' >"$work/vda"
-chmod +x "$work/vega" "$work/vda"
-for CPU in armv7l aarch64 x86_64; do
-  abi=${CPU%l}
-  pkg=$ARTIFACT_DIR/$abi-release/vega_$abi.vpkg
-  mkdir -p "$(dirname "$pkg")"; echo fixture >"$pkg"
-  "$cli" install tv.test:5555
-  grep -Fx "device install-app -d tv.test:5555 --packagePath $pkg" "$TRACE" >/dev/null
-done
-for args in 'install tv.test:5555 debug' 'install --bad' 'install tv.test:5555 invalid'; do
-  if "$cli" $args; then exit 1; fi
-done
-if CPU=unknown "$cli" install tv.test:5555; then exit 1; fi
-[[ $(wc -l <"$TRACE") -eq 3 ]]
-echo 'Install checks passed (no device used).'
+printf '%s\n' '#!/usr/bin/env bash' '[[ $1 == connect && $2 == tv.test:6000 ]]' >"$work/vda"
+chmod +x "$work/"{npm,npx,vega,vda}
+cfg=$work/config.json
+jq -n --arg repo "file://$work/repo" '{repo:$repo}' >"$cfg"
+"$cli" build "$cfg"; grep -qx main "$ARTIFACT_DIR/armv7-release/vega_armv7.vpkg"; test ! -f "$TRACE"
+jq '. + {tv_ip:"tv.test",tv_port:6000,branch:"feat/test",build_type:"debug"}' "$cfg" >"$cfg.dev"
+"$cli" install "$cfg.dev"; grep -qx dev "$TRACE"; rm "$TRACE"
+jq '.branch="missing"' "$cfg.dev" >"$cfg.bad"
+if "$cli" install "$cfg.bad"; then exit 1; fi
+test ! -f "$TRACE"; echo 'Config, default/dev branch and install checks passed.'
