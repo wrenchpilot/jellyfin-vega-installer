@@ -16,11 +16,12 @@ services:
     command: ["install"]
     env_file: .env
     volumes:
-      - ./artifacts:/artifacts
+      - vega-artifacts:/artifacts
       - sdk-cache:/home/vega/vega
 
 volumes:
   sdk-cache:
+  vega-artifacts:
 ```
 
 **`.env`** (replace the example values):
