@@ -11,7 +11,7 @@ Create the following two files in the same directory. If you have the installer 
 ```yaml
 services:
   installer:
-    image: "${IMAGE:?Set IMAGE in .env to the installer image reference}"
+    image: "${IMAGE:-wrenchpilot/jellyfin-vega-installer:latest}"
     platform: linux/amd64
     env_file: .env
     volumes:
@@ -27,7 +27,7 @@ volumes:
 ```dotenv
 # Installer image (registry/repository[:tag]); omitting the tag uses latest.
 IMAGE=wrenchpilot/jellyfin-vega-installer:latest
-REPO=https://github.com/YOUR-ACCOUNT/jellyfin-vega.git
+REPO=https://github.com/wrenchpilot/jellyfin-vega.git
 BRANCH=
 BUILD_TYPE=release
 TV_IP=192.0.2.10
