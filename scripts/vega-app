@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -euo pipefail
+src=${APP_SOURCE_DIR:-/src}
+out=${ARTIFACT_DIR:-/artifacts}
+usage() {
+  printf '%s\n' 'vega-app build [release|debug]                  # /src -> /artifacts' \
+    'vega-app install HOST:PORT [release|debug]     # install only; no launch' >&2
+}
+die() { echo "$*" >&2; exit 1; }
+mode() { case $1 in release|debug) ;; *) die "Unknown build type: $1" ;; esac; }
+case ${1:-help} in
+  help|-h|--help) usage ;;
+  build)
+    (( $# <= 2 )) || { usage; exit 2; }
+    kind=${2:-release}; mode "$kind"
+    [[ -r $src/package-lock.json && -r $src/manifest.toml ]] || die 'Mount the jellyfin-vega checkout at /src (read-only).'
+    [[ -d $out && -w $out ]] || die '/artifacts must be writable by uid 1000.'
+    work=$(mktemp -d); trap 'rm -rf -- "$work"' EXIT
+    # Keep Linux dependencies and generated SDK state out of the host checkout.
+    tar -C "$src" --exclude='./.git' --exclude='./build' --exclude='./node_modules' -cf - . | tar -C "$work" -xf -
+    cd "$work"
+    npm ci
+    npm run lint
+    npm run format
+    npx --no-install tsc --noEmit
+    npm run "build:$kind"
+    shopt -s nullglob
+    packages=(build/*-"$kind"/vega_*.vpkg)
+    (( ${#packages[@]} )) || die 'Build completed but produced no packages.'
+    for pkg in "${packages[@]}"; do
+      [[ -s $pkg ]] || die "Empty package: $pkg"
+      install -D -m 644 "$pkg" "$out/${pkg#build/}"
+      echo "Exported ${pkg#build/}"
+    done ;;
+  install)
+    (( $# >= 2 && $# <= 3 )) || { usage; exit 2; }
+    target=$2; kind=${3:-release}; mode "$kind"
+    [[ $target =~ ^[[:alnum:]][[:alnum:].-]*:[0-9]+$ ]] || die 'Specify a VDA transport address, e.g. HOST:5555.'
+    vda=$(vega which vda); "$vda" connect "$target"
+    info=$(vega device info -d "$target")
+    cpu=$(jq -er '.architecture' <<<"$info")
+    case $cpu in armv7l|armv7) abi=armv7 ;; aarch64) abi=aarch64 ;; x86_64) abi=x86_64 ;; *) die "Unsupported device architecture: $cpu" ;; esac
+    pkg=$out/$abi-$kind/vega_$abi.vpkg
+    [[ -s $pkg ]] || die "Package not found: $pkg. Build $kind first."
+    echo "Installing $pkg on $target ($cpu)"
+    exec vega device install-app -d "$target" --packagePath "$pkg" ;;
+  *) usage; exit 2 ;;
+esac
