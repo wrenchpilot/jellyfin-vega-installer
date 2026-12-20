@@ -11,7 +11,7 @@ Create the following two files in the same directory. If you have the installer 
 ```yaml
 services:
   installer:
-    image: wrenchpilot/jellyfin-vega-installer:env-v1
+    image: "wrenchpilot/jellyfin-vega-installer:${IMAGE_TAG:-latest}"
     platform: linux/amd64
     env_file: .env
     volumes:
@@ -25,6 +25,8 @@ volumes:
 **`.env`** (replace the example values):
 
 ```dotenv
+# Optional installer image tag; blank or unset uses latest.
+IMAGE_TAG=
 REPO=https://github.com/YOUR-ACCOUNT/jellyfin-vega.git
 BRANCH=
 BUILD_TYPE=release
@@ -51,10 +53,10 @@ Compose reads the installer settings from `.env`. First use downloads Amazon's S
 From the installer checkout:
 
 ```sh
-docker buildx build --platform linux/amd64 --target hub --load \
-  -t wrenchpilot/jellyfin-vega-installer:env-v1 .
+IMAGE=$(docker compose config --images installer) && \
+  docker buildx build --platform linux/amd64 --target hub --load -t "$IMAGE" .
 docker login
-docker push wrenchpilot/jellyfin-vega-installer:env-v1
+docker compose push installer
 ```
 
 A regular image push does **not** publish this README. Sign in to [the Docker Hub repository](https://hub.docker.com/r/wrenchpilot/jellyfin-vega-installer), choose **General → Repository overview → Edit** (or **Add overview**), paste `README.md`, and click **Update**. On macOS, `pbcopy < README.md` copies the Markdown. Alternatively, if this repository is hosted on GitHub, run the manual **Sync Docker Hub README** workflow with a Docker Hub write-access token stored in the `DOCKERHUB_TOKEN` repository secret.
