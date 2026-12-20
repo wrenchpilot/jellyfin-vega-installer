@@ -1,6 +1,6 @@
 # Jellyfin Vega Installer
 
-Build a trusted Jellyfin Vega Git branch and sideload it on a **Vega OS Fire TV** using Docker Compose. No local app checkout, host SDK, USB passthrough, or privileged container is needed. `install` updates the app in place; it never launches it or makes a backup.
+Build a trusted Jellyfin Vega Git branch and sideload it on a **Vega OS Fire TV** using Docker Compose.
 
 ## Quick start
 
