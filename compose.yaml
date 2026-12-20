@@ -1,6 +1,6 @@
 services:
   installer:
-    image: "wrenchpilot/jellyfin-vega-installer:${IMAGE_TAG:-latest}"
+    image: "${IMAGE:?Set IMAGE in .env to the installer image reference}"
     platform: linux/amd64
     env_file: .env
     volumes:

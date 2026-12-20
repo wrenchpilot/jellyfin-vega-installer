@@ -11,7 +11,7 @@ Create the following two files in the same directory. If you have the installer 
 ```yaml
 services:
   installer:
-    image: "wrenchpilot/jellyfin-vega-installer:${IMAGE_TAG:-latest}"
+    image: "${IMAGE:?Set IMAGE in .env to the installer image reference}"
     platform: linux/amd64
     env_file: .env
     volumes:
@@ -25,8 +25,8 @@ volumes:
 **`.env`** (replace the example values):
 
 ```dotenv
-# Optional installer image tag; blank or unset uses latest.
-IMAGE_TAG=
+# Installer image (registry/repository[:tag]); omitting the tag uses latest.
+IMAGE=wrenchpilot/jellyfin-vega-installer:latest
 REPO=https://github.com/YOUR-ACCOUNT/jellyfin-vega.git
 BRANCH=
 BUILD_TYPE=release
@@ -53,8 +53,8 @@ Compose reads the installer settings from `.env`. First use downloads Amazon's S
 From the installer checkout:
 
 ```sh
-IMAGE=$(docker compose config --images installer) && \
-  docker buildx build --platform linux/amd64 --target hub --load -t "$IMAGE" .
+docker buildx build --platform linux/amd64 --target hub --load \
+  -t "$(docker compose config --images installer)" .
 docker login
 docker compose push installer
 ```
