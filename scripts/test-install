@@ -30,11 +30,11 @@ esac
 STUB
 printf '%s\n' '#!/usr/bin/env bash' '[[ $1 == connect && $2 == tv.test:6000 ]]' >"$work/vda"
 chmod +x "$work/"{npm,npx,vega,vda}
-cfg=$work/config.json
-jq -n --arg repo "file://$work/repo" '{repo:$repo}' >"$cfg"
-"$cli" build "$cfg"; grep -qx main "$ARTIFACT_DIR/armv7-release/vega_armv7.vpkg"; test ! -f "$TRACE"
-jq '. + {tv_ip:"tv.test",tv_port:6000,branch:"feat/test",build_type:"debug"}' "$cfg" >"$cfg.dev"
-"$cli" install "$cfg.dev"; grep -qx dev "$TRACE"; rm "$TRACE"
-jq '.branch="missing"' "$cfg.dev" >"$cfg.bad"
-if "$cli" install "$cfg.bad"; then exit 1; fi
+unset BRANCH BUILD_TYPE TV_IP TV_PORT
+export REPO="file://$work/repo"
+"$cli" build; grep -qx main "$ARTIFACT_DIR/armv7-release/vega_armv7.vpkg"; test ! -f "$TRACE"
+export TV_IP=tv.test TV_PORT=6000 BRANCH=feat/test BUILD_TYPE=debug
+"$cli" install; grep -qx dev "$TRACE"; rm "$TRACE"
+if BRANCH=missing "$cli" install; then exit 1; fi
+if TV_PORT=65536 "$cli" install; then exit 1; fi
 test ! -f "$TRACE"; echo 'Config, default/dev branch and install checks passed.'

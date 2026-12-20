@@ -1,23 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
-usage() { echo 'vega-app {build|install} [config.json]   # install builds fresh and never launches' >&2; }
+usage() { echo 'vega-app {build|install}   # configure via .env; install builds fresh and never launches' >&2; }
 die() { echo "$*" >&2; exit 1; }
 case ${1:-help} in help|-h|--help) usage; exit 0 ;; build|install) action=$1 ;; *) usage; exit 2 ;; esac
-(( $# <= 2 )) || { usage; exit 2; }
-config=${2:-/config.json}
-[[ -f $config && -r $config ]] || die "Missing $config: copy config.example.json to config.json and edit it."
-jq -e 'type == "object" and (.repo | type == "string" and length > 0) and
-  (.branch == null or (.branch | type == "string")) and
-  ((.build_type // "release") | IN("release", "debug"))' "$config" >/dev/null || die 'Invalid config: set repo, optional branch and release/debug build_type.'
-repo=$(jq -r '.repo' "$config"); branch=$(jq -r '.branch // ""' "$config"); kind=$(jq -r '.build_type // "release"' "$config")
+(( $# == 1 )) || { usage; exit 2; }
+repo=${REPO:-}; branch=${BRANCH:-}; kind=${BUILD_TYPE:-release}
+[[ -n $repo ]] || die 'Set REPO in .env to the Git clone URL.'
+case $kind in release|debug) ;; *) die 'BUILD_TYPE must be release or debug.' ;; esac
 args=(--depth 1 --single-branch)
 if [[ -n $branch ]]; then
   git check-ref-format --branch "$branch" >/dev/null || die 'Invalid Git branch name.'
   args+=(--branch "$branch")
 fi
 if [[ $action == install ]]; then
-  host=$(jq -er '.tv_ip | strings | select(test("^[a-zA-Z0-9][a-zA-Z0-9.-]*$"))' "$config") || die 'Set tv_ip to the TV IPv4 address or hostname.'
-  port=$(jq -er '(.tv_port // 5555) | numbers | select(. == floor and . >= 1 and . <= 65535)' "$config") || die 'Invalid tv_port.'
+  host=${TV_IP:-}; port=${TV_PORT:-5555}
+  [[ $host =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]] || die 'Set TV_IP to the TV IPv4 address or hostname.'
+  [[ $port =~ ^[0-9]{1,5}$ ]] && (( 10#$port >= 1 && 10#$port <= 65535 )) || die 'TV_PORT must be 1 to 65535.'
   target=$host:$port
 fi
 out=${ARTIFACT_DIR:-/artifacts}

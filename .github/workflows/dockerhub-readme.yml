@@ -1,0 +1,19 @@
+name: Sync Docker Hub README
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  overview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # dockerhub-description v4.0.0
+      - uses: >-
+          peter-evans/dockerhub-description@e98e4d1628a5f3be2be7c231e50981aee98723ae
+        with:
+          username: wrenchpilot
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          repository: wrenchpilot/jellyfin-vega-installer
+          readme-filepath: ./README.md

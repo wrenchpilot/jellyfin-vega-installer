@@ -1,13 +1,11 @@
 services:
   installer:
-    build: .
-    image: jellyfin-vega-installer:local
+    image: wrenchpilot/jellyfin-vega-installer:env-v1
     platform: linux/amd64
+    env_file: .env
     volumes:
-      - type: bind
-        source: ./config.json
-        target: /config.json
-        read_only: true
-        bind:
-          create_host_path: false
       - ./artifacts:/artifacts
+      - sdk-cache:/home/vega/vega
+
+volumes:
+  sdk-cache:
