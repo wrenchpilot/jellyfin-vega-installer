@@ -19,7 +19,42 @@ Edit `config.json` (ignored by Git):
 | `tv_port` | Optional VDA TCP port; defaults to `5555`. |
 | `build_type` | `release` (default) or `debug`. A development branch can still use a release build to avoid the debug overlay. |
 
-## Use
+## Use a Docker Hub release
+
+Set `IMAGE` to the published `namespace/jellyfin-vega-installer:tag`. With `config.json` and `artifacts/` prepared as above:
+
+```sh
+docker run --rm --platform linux/amd64 \
+  -v "$PWD/config.json:/config.json:ro" -v "$PWD/artifacts:/artifacts" \
+  -v jellyfin-vega-sdk-cache:/home/vega/vega "$IMAGE" build
+```
+
+Replace `build` with `install` to build and install. On first use the Hub image downloads the pinned SDK and Vega version manager from Amazon. Reuse the named volume so subsequent runs skip the download. Don't share a writable SDK cache between concurrent builds.
+
+## Prepare a release (maintainers)
+
+From a clean checkout run:
+
+```sh
+TAG=git-$(git rev-parse --short HEAD)
+docker buildx build --load --platform linux/amd64 --target hub \
+  --label org.opencontainers.image.revision="$(git rev-parse HEAD)" \
+  --label org.opencontainers.image.version="$TAG" -t "jellyfin-vega-installer:$TAG" .
+docker run --rm --network none "jellyfin-vega-installer:$TAG" help
+```
+
+This loads a local image only. To publish, set `DOCKERHUB_NAMESPACE` to your Docker ID or organization, then run:
+
+```sh
+IMAGE="${DOCKERHUB_NAMESPACE:?set your Docker Hub namespace}/jellyfin-vega-installer:$TAG"
+docker tag "jellyfin-vega-installer:$TAG" "$IMAGE"
+docker login
+docker push "$IMAGE"
+```
+
+Publish **only the `hub` target**, not the SDK-inclusive `:local` image. The release excludes app source, private configuration, SDK binaries, and credentials.
+
+## Use a local SDK-inclusive tool image
 
 ```sh
 docker compose build installer                 # build the tool image once

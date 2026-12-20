@@ -2,3 +2,4 @@
 !Dockerfile
 !scripts/
 !scripts/vega-app
+!scripts/hub-entrypoint

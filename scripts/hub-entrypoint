@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+case ${1:-help} in
+  build|install)
+    if [[ ! -x $HOME/vega/bin/vega ]]; then
+      script=$(mktemp); trap 'rm -f -- "$script"' EXIT
+      curl -fsSL https://sdk-installer.vega.labcollab.net/get_vvm.sh -o "$script"
+      NONINTERACTIVE=true SKIP_SDK_INSTALL=true bash "$script"
+      rm -f -- "$script"; trap - EXIT
+    fi
+    if [[ ! -x $KEPLER_SDK_PATH/bin/vega || ! -f $HOME/vega/.installer-ready-$SDK_VERSION ]]; then
+      vega sdk install "main@$SDK_VERSION" --non-interactive
+      test -x "$KEPLER_SDK_PATH/bin/vega" && test -x "$(vega which vda)" || exit 1
+      touch "$HOME/vega/.installer-ready-$SDK_VERSION"
+    fi ;;
+esac
+exec vega-app "$@"
