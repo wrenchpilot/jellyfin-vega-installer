@@ -1,13 +1,20 @@
 services:
   jellyfin-vega-installer:
-    image: "${IMAGE:-wrenchpilot/jellyfin-vega-installer:latest}"
+    command:
+      - install
+    container_name: jellyfin-vega-installer
+    environment:
+      BRANCH: feat/native-login-user-switching
+      BUILD_TYPE: release
+      IMAGE: wrenchpilot/jellyfin-vega-installer:latest
+      REPO: https://github.com/wrenchpilot/jellyfin-vega
+      TV_IP: YOUR_TV_IP_ADDRESS
+      TV_PORT: 5555
+    image: wrenchpilot/jellyfin-vega-installer:latest
     platform: linux/amd64
-    command: ["install"]
-    env_file: .env
     volumes:
       - vega-artifacts:/artifacts
       - sdk-cache:/home/vega/vega
-
 volumes:
   sdk-cache:
   vega-artifacts:

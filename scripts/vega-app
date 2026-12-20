@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
-usage() { echo 'vega-app {build|install}   # configure via .env; install builds fresh and never launches' >&2; }
+usage() { echo 'vega-app {build|install}   # configure via environment; install builds fresh and never launches' >&2; }
 die() { echo "$*" >&2; exit 1; }
 case ${1:-help} in help|-h|--help) usage; exit 0 ;; build|install) action=$1 ;; *) usage; exit 2 ;; esac
 (( $# == 1 )) || { usage; exit 2; }
 repo=${REPO:-}; branch=${BRANCH:-}; kind=${BUILD_TYPE:-release}
-[[ -n $repo ]] || die 'Set REPO in .env to the Git clone URL.'
+[[ -n $repo ]] || die 'Set REPO to the Git clone URL.'
 case $kind in release|debug) ;; *) die 'BUILD_TYPE must be release or debug.' ;; esac
 args=(--depth 1 --single-branch)
 if [[ -n $branch ]]; then
