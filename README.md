@@ -26,9 +26,9 @@ volumes:
 
 ```dotenv
 # Installer image (registry/repository[:tag]); omitting the tag uses latest.
-IMAGE=wrenchpilot/jellyfin-vega-installer:latest
-REPO=https://github.com/wrenchpilot/jellyfin-vega.git
-BRANCH=
+IMAGE='wrenchpilot/jellyfin-vega-installer:latest'
+REPO='https://github.com/wrenchpilot/jellyfin-vega.git'
+BRANCH='feat/native-login-user-switching'
 BUILD_TYPE=release
 TV_IP=192.0.2.10
 TV_PORT=5555
@@ -47,16 +47,3 @@ docker compose run --rm installer install
 Enable Developer Mode and VDA over TCP on the target TV before installing. The container must be able to reach `TV_IP:TV_PORT`. Each command clones the current branch tip, prints the commit, runs the project's checks and builds packages under `artifacts/`. Install selects the matching device architecture from the new build. The container runs as UID 1000; on Linux grant it write access to `artifacts/`.
 
 Compose reads the installer settings from `.env`. First use downloads Amazon's SDK into the Compose volume; allow network access and several GB of disk. Subsequent runs reuse it. Apple Silicon requires amd64 emulation. Amazon's [SDK terms](https://developer.amazon.com/support/legal/pml) apply.
-
-## Maintainers: publish the image and overview
-
-From the installer checkout:
-
-```sh
-docker buildx build --platform linux/amd64 --target hub --load \
-  -t "$(docker compose config --images installer)" .
-docker login
-docker compose push installer
-```
-
-A regular image push does **not** publish this README. Sign in to [the Docker Hub repository](https://hub.docker.com/r/wrenchpilot/jellyfin-vega-installer), choose **General → Repository overview → Edit** (or **Add overview**), paste `README.md`, and click **Update**. On macOS, `pbcopy < README.md` copies the Markdown. Alternatively, if this repository is hosted on GitHub, run the manual **Sync Docker Hub README** workflow with a Docker Hub write-access token stored in the `DOCKERHUB_TOKEN` repository secret.
